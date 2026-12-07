@@ -5,8 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from mc_pricing.stats import summarize
-from mc_pricing.stats import _normal_quantile
+from mc_pricing.stats import _normal_quantile, summarize
 
 
 def test_summarize_basic():

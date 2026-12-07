@@ -26,6 +26,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Office/Business :: Financial :: Investment",
     "Topic :: Scientific/Engineering :: Mathematics",
 ]
@@ -39,6 +40,11 @@ dev = [
     "pytest>=7.0",
     "matplotlib>=3.5",
 ]
+lint = [
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "scipy-stubs",
+]
 
 [project.urls]
 Homepage = "https://github.com/aksbhaskar/mc_pricing"
@@ -51,3 +57,17 @@ where = ["src"]
 testpaths = ["tests"]
 addopts = "-ra -q"
 filterwarnings = ["error::RuntimeWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+
+[tool.mypy]
+files = ["src"]
+strict = true
