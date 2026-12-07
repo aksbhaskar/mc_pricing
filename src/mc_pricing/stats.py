@@ -166,7 +166,7 @@ class CentredMoments:
     @classmethod
     def from_arrays(
         cls, y: NDArray[np.float64], x: NDArray[np.float64] | None = None
-    ) -> "CentredMoments":
+    ) -> CentredMoments:
         y = np.asarray(y, dtype=np.float64).ravel()
         n = y.size
         if n == 0:
@@ -185,7 +185,7 @@ class CentredMoments:
             n, mean_y, mean_x, m2_yy, float(np.dot(xc, xc)), float(np.dot(yc, xc))
         )
 
-    def merge(self, other: "CentredMoments") -> "CentredMoments":
+    def merge(self, other: CentredMoments) -> CentredMoments:
         n = self.n + other.n
         dy = other.mean_y - self.mean_y
         dx = other.mean_x - self.mean_x
@@ -254,7 +254,7 @@ def _normal_quantile(p: float) -> float:
         u = p - 0.5
         t = u * u
         return (((((a[0] * t + a[1]) * t + a[2]) * t + a[3]) * t + a[4]) * t + a[5]) * u / (
-            (((((b[0] * t + b[1]) * t + b[2]) * t + b[3]) * t + b[4]) * t + 1.0)
+            ((((b[0] * t + b[1]) * t + b[2]) * t + b[3]) * t + b[4]) * t + 1.0
         )
     u = math.sqrt(-2.0 * math.log(1.0 - p))
     return -(

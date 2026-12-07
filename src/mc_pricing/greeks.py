@@ -77,7 +77,7 @@ class GreekEstimate:
     method: str
 
     @classmethod
-    def from_result(cls, result: MCResult, method: str) -> "GreekEstimate":
+    def from_result(cls, result: MCResult, method: str) -> GreekEstimate:
         return cls(value=result.estimate, std_error=result.std_error, method=method)
 
 
@@ -111,7 +111,8 @@ def _delta_per_path(spec: OptionSpec, S_T: NDArray[np.float64]) -> NDArray[np.fl
     w = spec.option_type.sign
     in_money = (w * (S_T - spec.strike)) > 0.0
     discount = np.exp(-spec.rate * spec.maturity)
-    return discount * w * (S_T / spec.spot) * in_money
+    delta: NDArray[np.float64] = discount * w * (S_T / spec.spot) * in_money
+    return delta
 
 
 def _vega_per_path(
@@ -122,7 +123,8 @@ def _vega_per_path(
     sqrt_t = np.sqrt(spec.maturity)
     dS_dsigma = S_T * (sqrt_t * z - spec.volatility * spec.maturity)
     discount = np.exp(-spec.rate * spec.maturity)
-    return discount * w * dS_dsigma * in_money
+    vega: NDArray[np.float64] = discount * w * dS_dsigma * in_money
+    return vega
 
 
 def _gamma_per_path(

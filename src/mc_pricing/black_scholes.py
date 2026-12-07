@@ -37,7 +37,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .option import OptionSpec, OptionType
+from .option import OptionSpec
 
 _SQRT_2PI = math.sqrt(2.0 * math.pi)
 
@@ -173,7 +173,7 @@ def theta(spec: OptionSpec) -> float:
     arguments flipped.
     """
     d = _compute_d(spec)
-    S, K, T = spec.spot, spec.strike, spec.maturity
+    S, K = spec.spot, spec.strike
     r, q, sigma = spec.rate, spec.dividend_yield, spec.volatility
 
     if math.isinf(d.d1):

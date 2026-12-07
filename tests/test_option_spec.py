@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 from mc_pricing import OptionSpec, OptionType
@@ -49,5 +51,5 @@ def test_functional_updates_return_new_spec():
 
 def test_spec_is_frozen():
     spec = OptionSpec(100, 100, 1.0, 0.05, 0.2)
-    with pytest.raises(Exception):
+    with pytest.raises(dataclasses.FrozenInstanceError):
         spec.spot = 200.0  # type: ignore[misc]

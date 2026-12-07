@@ -32,7 +32,7 @@ error bars.
   **common-random-number finite differences** for Gamma, Theta, and Rho.
 - **Implied volatility** via Brent's method with no-arbitrage guards.
 - **161 tests**, a convergence/timing benchmark suite with plots, and CI across
-  Linux/macOS/Windows and Python 3.10–3.12.
+  Linux/macOS/Windows and Python 3.10–3.13.
 
 ---
 
@@ -355,7 +355,7 @@ mc_pricing/
 ├── benchmarks/run_benchmarks.py
 ├── examples/demo.py
 ├── pyproject.toml             # pip-installable package metadata
-├── .github/workflows/ci.yml   # CI on Linux/macOS/Windows × Py 3.10–3.12
+├── .github/workflows/ci.yml   # CI on Linux/macOS/Windows × Py 3.10–3.13
 └── LICENSE                    # MIT
 ```
 

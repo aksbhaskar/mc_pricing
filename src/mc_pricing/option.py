@@ -112,7 +112,7 @@ class OptionSpec:
         """``True`` if this spec describes a call option."""
         return self.option_type is OptionType.CALL
 
-    def with_spot(self, spot: float) -> "OptionSpec":
+    def with_spot(self, spot: float) -> OptionSpec:
         """Return a copy of this spec with a new :attr:`spot`.
 
         Used pervasively by the bump-and-reprice Greek estimators, which need
@@ -120,19 +120,19 @@ class OptionSpec:
         """
         return self._replace(spot=spot)
 
-    def with_volatility(self, volatility: float) -> "OptionSpec":
+    def with_volatility(self, volatility: float) -> OptionSpec:
         """Return a copy of this spec with a new :attr:`volatility`."""
         return self._replace(volatility=volatility)
 
-    def with_rate(self, rate: float) -> "OptionSpec":
+    def with_rate(self, rate: float) -> OptionSpec:
         """Return a copy of this spec with a new :attr:`rate`."""
         return self._replace(rate=rate)
 
-    def with_maturity(self, maturity: float) -> "OptionSpec":
+    def with_maturity(self, maturity: float) -> OptionSpec:
         """Return a copy of this spec with a new :attr:`maturity`."""
         return self._replace(maturity=maturity)
 
-    def _replace(self, **changes: object) -> "OptionSpec":
+    def _replace(self, **changes: object) -> OptionSpec:
         """Functional update helper (frozen dataclasses forbid attribute writes)."""
         fields = {
             "spot": self.spot,
