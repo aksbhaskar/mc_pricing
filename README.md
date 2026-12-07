@@ -3,7 +3,6 @@
 [![CI](https://github.com/aksbhaskar/mc_pricing/actions/workflows/ci.yml/badge.svg)](https://github.com/aksbhaskar/mc_pricing/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Code style: type-hinted](https://img.shields.io/badge/typed-100%25-brightgreen.svg)](#)
 
 A compact, well-tested quantitative library for pricing **vanilla European
 options** under the **Black–Scholes–Merton** model by Monte Carlo simulation,
@@ -352,7 +351,7 @@ mc_pricing/
 │   ├── greeks.py              # pathwise + CRN finite-difference MC Greeks
 │   ├── stats.py               # MCResult, CLT confidence intervals
 │   └── implied_vol.py         # Brent's-method IV solver
-├── tests/                     # 127 pytest tests (see below)
+├── tests/                     # 161 pytest tests (see below)
 ├── benchmarks/run_benchmarks.py
 ├── examples/demo.py
 ├── pyproject.toml             # pip-installable package metadata
