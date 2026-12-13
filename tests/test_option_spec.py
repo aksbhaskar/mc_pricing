@@ -19,6 +19,13 @@ from mc_pricing import OptionSpec, OptionType
         {"maturity": 0.0},
         {"maturity": -0.5},
         {"volatility": -0.1},
+        {"spot": float("nan")},
+        {"strike": float("inf")},
+        {"maturity": float("inf")},
+        {"rate": float("nan")},
+        {"volatility": float("nan")},
+        {"volatility": float("inf")},
+        {"dividend_yield": float("-inf")},
     ],
 )
 def test_invalid_parameters_raise(kwargs):

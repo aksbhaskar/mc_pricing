@@ -16,6 +16,8 @@ naive Newton iteration can when Vega is tiny (deep in/out of the money).
 
 from __future__ import annotations
 
+import math
+
 from scipy.optimize import brentq
 
 from . import black_scholes as bs
@@ -57,10 +59,13 @@ def implied_volatility(
     Raises
     ------
     ValueError
-        If ``price`` violates the no-arbitrage bounds (below discounted
+        If ``price`` is not finite, or if it violates the no-arbitrage bounds (below discounted
         intrinsic value or above the underlying's forward value), so that no
         root exists in the bracket.
     """
+
+    if not math.isfinite(price):
+        raise ValueError(f"price must be finite, got {price}")
 
     def objective(sigma: float) -> float:
         spec = OptionSpec(

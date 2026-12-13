@@ -22,6 +22,7 @@ Symbol        Meaning
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import Enum
 
@@ -76,6 +77,9 @@ class OptionSpec:
         Continuous dividend yield :math:`q` of the underlying. Defaults to
         zero (non-dividend-paying asset).
 
+    All numeric fields must be finite; NaN or infinite inputs raise
+    :class:`ValueError`.
+
     Notes
     -----
     The payoff at maturity is :math:`\\max(\\omega(S_T - K), 0)` where
@@ -97,6 +101,13 @@ class OptionSpec:
         # Coerce a string option_type (e.g. loaded from JSON) into the enum.
         if not isinstance(self.option_type, OptionType):
             object.__setattr__(self, "option_type", OptionType(self.option_type))
+
+        # NaN fails every comparison below and infinity passes them, so check
+        # finiteness first; otherwise either one flows silently into a NaN price.
+        for name in ("spot", "strike", "maturity", "rate", "volatility", "dividend_yield"):
+            value = getattr(self, name)
+            if not math.isfinite(value):
+                raise ValueError(f"{name} must be finite, got {value}")
 
         if self.spot <= 0.0:
             raise ValueError(f"spot must be positive, got {self.spot}")

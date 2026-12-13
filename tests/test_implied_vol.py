@@ -31,3 +31,9 @@ def test_implied_vol_raises_below_intrinsic():
     with pytest.raises(ValueError):
         # Deep ITM call cannot be worth less than ~ its discounted intrinsic.
         implied_volatility(0.01, 200, 100, 1.0, 0.05, OptionType.CALL)
+
+
+@pytest.mark.parametrize("price", [float("nan"), float("inf")])
+def test_implied_vol_rejects_non_finite_price(price):
+    with pytest.raises(ValueError, match="price must be finite"):
+        implied_volatility(price, 100, 100, 1.0, 0.05, OptionType.CALL)
