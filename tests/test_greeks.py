@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from mc_pricing import OptionSpec, OptionType, black_scholes as bs
@@ -67,3 +68,19 @@ def test_greek_methods_labelled(atm_call):
     assert mc["gamma"].method == "finite-difference-crn"
     assert mc["theta"].method == "finite-difference-crn"
     assert mc["rho"].method == "finite-difference-crn"
+
+
+@pytest.mark.parametrize("option_type", [OptionType.CALL, OptionType.PUT])
+@pytest.mark.parametrize("greek", [pathwise_delta, pathwise_vega, fd_gamma, fd_theta, fd_rho])
+def test_antithetic_std_error_matches_spread_across_seeds(greek, option_type):
+    """The reported SE is the actual seed-to-seed spread of the estimate.
+
+    Near expiry the mirrored paths are strongly dependent, so treating them as
+    independent overstates the Delta/Rho error about fivefold and understates
+    the Gamma error by about 30%.
+    """
+    spec = OptionSpec(100, 100, 0.02, 0.05, 0.2, option_type)
+    runs = [greek(spec, 10_000, antithetic=True, seed=seed) for seed in range(400)]
+    spread = np.std([run.value for run in runs], ddof=1)
+    # The spread of 400 runs is itself known to about 3.5%.
+    assert np.mean([run.std_error for run in runs]) == pytest.approx(spread, rel=0.15)
