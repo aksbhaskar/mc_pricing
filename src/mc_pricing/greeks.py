@@ -56,6 +56,7 @@ from .engine import draw_normals, simulate_terminal
 from .option import OptionSpec
 from .payoff import terminal_payoff
 from .stats import MCResult, summarize
+from .variance_reduction import collapse_antithetic
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,12 +162,26 @@ def _rho_per_path(
     return (p_up - p_dn) / (2.0 * h)
 
 
-def _crn_estimate(est: NDArray[np.float64], confidence: float) -> GreekEstimate:
-    return GreekEstimate.from_result(summarize(est, confidence), "finite-difference-crn")
+def _estimate(
+    est: NDArray[np.float64], method: str, antithetic: bool, confidence: float
+) -> GreekEstimate:
+    # Z and -Z are dependent, so the pair average is the i.i.d. sample the
+    # standard error must be computed from.
+    if antithetic:
+        est = collapse_antithetic(est)
+    return GreekEstimate.from_result(summarize(est, confidence), method)
 
 
-def _pathwise_estimate(est: NDArray[np.float64], confidence: float) -> GreekEstimate:
-    return GreekEstimate.from_result(summarize(est, confidence), "pathwise")
+def _crn_estimate(
+    est: NDArray[np.float64], antithetic: bool, confidence: float
+) -> GreekEstimate:
+    return _estimate(est, "finite-difference-crn", antithetic, confidence)
+
+
+def _pathwise_estimate(
+    est: NDArray[np.float64], antithetic: bool, confidence: float
+) -> GreekEstimate:
+    return _estimate(est, "pathwise", antithetic, confidence)
 
 
 def _normals(
@@ -197,7 +212,7 @@ def pathwise_delta(
     :math:`e^{-rT}\,\omega\,(S_T/S_0)\,\mathbf{1}\{\omega(S_T-K)>0\}`.
     """
     z = _normals(n_paths, antithetic, seed, rng)
-    return _pathwise_estimate(_delta_per_path(spec, _terminal(spec, z)), confidence)
+    return _pathwise_estimate(_delta_per_path(spec, _terminal(spec, z)), antithetic, confidence)
 
 
 def pathwise_vega(
@@ -216,7 +231,7 @@ def pathwise_vega(
     \mathbf{1}\{\omega(S_T-K)>0\}`, using the stored driving normals :math:`Z`.
     """
     z = _normals(n_paths, antithetic, seed, rng)
-    return _pathwise_estimate(_vega_per_path(spec, _terminal(spec, z), z), confidence)
+    return _pathwise_estimate(_vega_per_path(spec, _terminal(spec, z), z), antithetic, confidence)
 
 
 def fd_gamma(
@@ -237,7 +252,8 @@ def fd_gamma(
     :math:`Z`, the bumped terminal prices are rescaled base prices.
     """
     z = _normals(n_paths, antithetic, seed, rng)
-    return _crn_estimate(_gamma_per_path(spec, _terminal(spec, z), rel_bump), confidence)
+    est = _gamma_per_path(spec, _terminal(spec, z), rel_bump)
+    return _crn_estimate(est, antithetic, confidence)
 
 
 def fd_theta(
@@ -257,7 +273,7 @@ def fd_theta(
     :math:`h_T = \text{rel\_bump}\times T`.
     """
     z = _normals(n_paths, antithetic, seed, rng)
-    return _crn_estimate(_theta_per_path(spec, z, rel_bump), confidence)
+    return _crn_estimate(_theta_per_path(spec, z, rel_bump), antithetic, confidence)
 
 
 def fd_rho(
@@ -277,7 +293,7 @@ def fd_rho(
     :math:`S_T`) and the discount factor, both applied on the shared normals.
     """
     z = _normals(n_paths, antithetic, seed, rng)
-    return _crn_estimate(_rho_per_path(spec, _terminal(spec, z), abs_bump), confidence)
+    return _crn_estimate(_rho_per_path(spec, _terminal(spec, z), abs_bump), antithetic, confidence)
 
 
 def monte_carlo_greeks(
@@ -317,11 +333,11 @@ def monte_carlo_greeks(
         z = _normals(n_paths, antithetic, seed, None)
         S_T = _terminal(spec, z)
         return {
-            "delta": _pathwise_estimate(_delta_per_path(spec, S_T), confidence),
-            "gamma": _crn_estimate(_gamma_per_path(spec, S_T, 1e-2), confidence),
-            "vega": _pathwise_estimate(_vega_per_path(spec, S_T, z), confidence),
-            "theta": _crn_estimate(_theta_per_path(spec, z, 1e-3), confidence),
-            "rho": _crn_estimate(_rho_per_path(spec, S_T, 1e-4), confidence),
+            "delta": _pathwise_estimate(_delta_per_path(spec, S_T), antithetic, confidence),
+            "gamma": _crn_estimate(_gamma_per_path(spec, S_T, 1e-2), antithetic, confidence),
+            "vega": _pathwise_estimate(_vega_per_path(spec, S_T, z), antithetic, confidence),
+            "theta": _crn_estimate(_theta_per_path(spec, z, 1e-3), antithetic, confidence),
+            "rho": _crn_estimate(_rho_per_path(spec, S_T, 1e-4), antithetic, confidence),
         }
 
     ss = np.random.SeedSequence(seed)
