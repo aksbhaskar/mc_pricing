@@ -45,6 +45,7 @@ how strongly the payoff correlates with the terminal price.
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import dataclass
 
 import numpy as np
@@ -96,6 +97,20 @@ class ControlVariateResult:
     beta: float
 
 
+def _fit_beta(n: int, m2_xy: float, m2_xx: float, mean_x: float) -> float:
+    r"""Fitted :math:`b^\star = M_{xy}/M_{xx}`, or ``0`` when it cannot be fitted.
+
+    A line through one or two samples leaves no residual, so the controlled
+    estimator would report a standard error of zero around a wrong price. A
+    control whose spread is only rounding noise about its mean (e.g.
+    :math:`\sigma = 0`, constant :math:`S_T`) would give an arbitrary slope.
+    """
+    rounding_std = 8.0 * sys.float_info.epsilon * mean_x
+    if n < 3 or m2_xx <= n * rounding_std**2:
+        return 0.0
+    return m2_xy / m2_xx
+
+
 def apply_control_variate(
     discounted_payoffs: NDArray[np.float64],
     controls: NDArray[np.float64],
@@ -116,14 +131,9 @@ def apply_control_variate(
     """
     y = np.asarray(discounted_payoffs, dtype=np.float64)
     x = np.asarray(controls, dtype=np.float64)
-    n = x.size
-    xc = x - x.mean()
-    m2_xx = float(np.dot(xc, xc))
-    var_x = m2_xx / (n - 1) if n > 1 else 0.0
-    if var_x < 1e-30:
-        # Degenerate control (e.g. sigma = 0 → constant S_T): no adjustment.
-        return ControlVariateResult(adjusted=y.copy(), beta=0.0)
-    beta = float(np.dot(y - y.mean(), xc)) / m2_xx
+    mean_x = float(x.mean())
+    xc = x - mean_x
+    beta = _fit_beta(x.size, float(np.dot(y - y.mean(), xc)), float(np.dot(xc, xc)), mean_x)
     adjusted = y - beta * (x - control_mean)
     return ControlVariateResult(adjusted=adjusted, beta=beta)
 
@@ -147,11 +157,7 @@ def control_variate_moments(
     tuple[float, float, float]
         ``(mean, m2, beta)`` of the controlled per-sample estimator.
     """
-    n = moments.n
-    var_x = moments.m2_xx / (n - 1) if n > 1 else 0.0
-    if var_x < 1e-30:
-        return moments.mean_y, moments.m2_yy, 0.0
-    beta = moments.m2_xy / moments.m2_xx
+    beta = _fit_beta(moments.n, moments.m2_xy, moments.m2_xx, moments.mean_x)
     mean = moments.mean_y - beta * (moments.mean_x - control_mean)
     m2 = moments.m2_yy - 2.0 * beta * moments.m2_xy + beta * beta * moments.m2_xx
     return mean, max(m2, 0.0), beta
