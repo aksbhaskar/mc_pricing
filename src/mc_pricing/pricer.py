@@ -194,7 +194,10 @@ def monte_carlo_price(
 
     plain_mean_var = plain_result.std_error**2  # SE² of plain estimator
     reduced_mean_var = result.std_error**2
-    if reduced_mean_var > 0.0:
+    if reduced_mean_var == plain_mean_var:
+        # A plain run, or no variance to reduce (e.g. no path in the money).
+        ratio = 1.0
+    elif reduced_mean_var > 0.0:
         ratio = plain_mean_var / reduced_mean_var
     else:
         ratio = float("inf")

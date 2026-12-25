@@ -90,3 +90,40 @@ def test_expected_terminal_formula():
     """E[S_T] = S0 exp((r - q) T)."""
     spec = OptionSpec(100, 100, 2.0, 0.05, 0.20, OptionType.CALL, 0.03)
     assert expected_terminal(spec) == pytest.approx(100 * np.exp((0.05 - 0.03) * 2.0))
+
+
+@pytest.mark.parametrize(("antithetic", "n_paths"), [(False, 2), (True, 4)])
+def test_two_samples_do_not_fit_a_zero_error_control(antithetic, n_paths):
+    """Two samples always fit a line exactly; that must not read as zero error."""
+    spec = OptionSpec(100, 100, 1.0, 0.05, 0.2, OptionType.CALL)
+    res = monte_carlo_price(
+        spec, n_paths, antithetic=antithetic, control_variate=True, seed=3
+    )
+    uncontrolled = monte_carlo_price(spec, n_paths, antithetic=antithetic, seed=3)
+    assert res.control_beta == 0.0
+    assert res.std_error == uncontrolled.std_error > 1.0
+
+
+@pytest.mark.parametrize("antithetic", [False, True])
+@pytest.mark.parametrize("option_type", [OptionType.CALL, OptionType.PUT])
+def test_zero_volatility_gives_no_control_adjustment(antithetic, option_type):
+    """Rounding noise in a constant S_T must not be fitted as a control."""
+    strike = 100.0 if option_type is OptionType.CALL else 110.0
+    spec = OptionSpec(100, strike, 1.0, 0.05, 0.0, option_type, 0.02)
+    res = monte_carlo_price(
+        spec, 1_001, antithetic=antithetic, control_variate=True, seed=1
+    )
+    assert res.control_beta == 0.0
+    assert res.price == pytest.approx(bs.price(spec), abs=1e-12)
+
+
+@pytest.mark.parametrize("antithetic", [False, True])
+@pytest.mark.parametrize("control_variate", [False, True])
+def test_ratio_is_one_when_no_path_pays(antithetic, control_variate):
+    """With no payoff at all there is no variance to reduce."""
+    spec = OptionSpec(100, 1000, 0.1, 0.05, 0.2, OptionType.CALL)
+    res = monte_carlo_price(
+        spec, 1_000, antithetic=antithetic, control_variate=control_variate, seed=0
+    )
+    assert res.price == 0.0
+    assert res.variance_reduction_ratio == 1.0
