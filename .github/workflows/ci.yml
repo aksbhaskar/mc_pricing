@@ -34,7 +34,7 @@ jobs:
       - name: Install package and pytest
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e . "pytest>=7.0"
+          python -m pip install --no-compile -e . "pytest>=7.0"
 
       - name: Run test suite
         run: pytest -ra -q
