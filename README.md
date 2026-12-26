@@ -31,7 +31,7 @@ error bars.
 - **Monte Carlo Greeks**: unbiased **pathwise** estimators for Delta and Vega;
   **common-random-number finite differences** for Gamma, Theta, and Rho.
 - **Implied volatility** via Brent's method with no-arbitrage guards.
-- **181 tests**, a convergence/timing benchmark suite with plots, and CI across
+- **184 tests**, a convergence/timing benchmark suite with plots, and CI across
   Linux/macOS/Windows and Python 3.10–3.13.
 
 ---
@@ -351,7 +351,7 @@ mc_pricing/
 │   ├── greeks.py              # pathwise + CRN finite-difference MC Greeks
 │   ├── stats.py               # MCResult, CLT confidence intervals
 │   └── implied_vol.py         # Brent's-method IV solver
-├── tests/                     # 181 pytest tests (see below)
+├── tests/                     # 184 pytest tests (see below)
 ├── benchmarks/run_benchmarks.py
 ├── examples/demo.py
 ├── pyproject.toml             # pip-installable package metadata
