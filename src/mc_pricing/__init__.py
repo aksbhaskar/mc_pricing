@@ -27,12 +27,63 @@ True
 
 from __future__ import annotations
 
-from . import black_scholes, greeks
-from .greeks import GreekEstimate, monte_carlo_greeks
-from .implied_vol import implied_volatility
+from importlib import import_module as _import_module
+from typing import TYPE_CHECKING as _TYPE_CHECKING
+
+from . import black_scholes
 from .option import OptionSpec, OptionType
-from .pricer import PricingResult, monte_carlo_price, monte_carlo_price_to_accuracy
-from .stats import MCResult, summarize
+
+if _TYPE_CHECKING:
+    from . import (
+        engine as engine,
+        greeks,
+        implied_vol as implied_vol,
+        payoff as payoff,
+        pricer as pricer,
+        stats as stats,
+        variance_reduction as variance_reduction,
+    )
+    from .greeks import GreekEstimate, monte_carlo_greeks
+    from .implied_vol import implied_volatility
+    from .pricer import PricingResult, monte_carlo_price, monte_carlo_price_to_accuracy
+    from .stats import MCResult, summarize
+else:
+    # Analytical pricing needs only the standard library. Load NumPy and SciPy
+    # when callers first use an export that depends on them.
+    _MODULES = {
+        "engine", "greeks", "implied_vol", "payoff", "pricer", "stats", "variance_reduction"
+    }
+    _EXPORTS = {
+        "GreekEstimate": "greeks",
+        "monte_carlo_greeks": "greeks",
+        "implied_volatility": "implied_vol",
+        "PricingResult": "pricer",
+        "monte_carlo_price": "pricer",
+        "monte_carlo_price_to_accuracy": "pricer",
+        "MCResult": "stats",
+        "summarize": "stats",
+    }
+
+    # reload() reuses the module dictionary. Refresh previously cached aliases.
+    for _name in _EXPORTS:
+        globals().pop(_name, None)
+    del _name
+
+    def __getattr__(name: str) -> object:
+        if name not in _MODULES and name not in _EXPORTS:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        try:
+            if name in _MODULES:
+                return _import_module(f".{name}", __name__)
+            value = getattr(_import_module(f".{_EXPORTS[name]}", __name__), name)
+        except AttributeError as exc:
+            # A from-import would mistake a broken dependency for an absent name.
+            raise ImportError(f"could not load {__name__}.{name}") from exc
+        globals()[name] = value
+        return value
+
+    def __dir__() -> list[str]:
+        return sorted(set(globals()).union(_MODULES, _EXPORTS))
 
 __all__ = [
     "OptionSpec",
