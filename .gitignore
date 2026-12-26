@@ -33,3 +33,6 @@ htmlcov/
 *.swp
 .DS_Store
 Thumbs.db
+AGENTS.md
+.Codex/
+settings.local.json
