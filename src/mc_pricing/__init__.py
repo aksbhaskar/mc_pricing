@@ -28,12 +28,12 @@ True
 from __future__ import annotations
 
 from importlib import import_module as _import_module
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING as _TYPE_CHECKING
 
 from . import black_scholes
 from .option import OptionSpec, OptionType
 
-if TYPE_CHECKING:
+if _TYPE_CHECKING:
     from . import (
         engine as engine,
         greeks,
@@ -64,12 +64,21 @@ else:
         "summarize": "stats",
     }
 
+    # reload() reuses the module dictionary. Refresh previously cached aliases.
+    for _name in _EXPORTS:
+        globals().pop(_name, None)
+    del _name
+
     def __getattr__(name: str) -> object:
-        if name in _MODULES:
-            return _import_module(f".{name}", __name__)
-        if name not in _EXPORTS:
+        if name not in _MODULES and name not in _EXPORTS:
             raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-        value = getattr(_import_module(f".{_EXPORTS[name]}", __name__), name)
+        try:
+            if name in _MODULES:
+                return _import_module(f".{name}", __name__)
+            value = getattr(_import_module(f".{_EXPORTS[name]}", __name__), name)
+        except AttributeError as exc:
+            # A from-import would mistake a broken dependency for an absent name.
+            raise ImportError(f"could not load {__name__}.{name}") from exc
         globals()[name] = value
         return value
 
